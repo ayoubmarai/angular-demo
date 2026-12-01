@@ -1,80 +1,99 @@
-@if (cours) {
-  <h1>Inscription : {{ cours.titre }}</h1>
-  @if (confirmation) {
-    <p class="succes">{{ confirmation }}</p>
-  } @else if (inscriptions.estInscrit(cours.id)) {
+
+@if (cours(); as c) {
+  <h1>Inscription : {{ c.titre }}</h1>
+
+  @if (confirmation()) {
+    <p class="succes">{{ confirmation() }}</p>
+    <a routerLink="/mes-inscriptions">Voir mes inscriptions</a>
+  } @else if (inscriptions.estInscrit(c.id)) {
     <p class="succes">Vous êtes déjà inscrit à ce cours.</p>
     <a routerLink="/mes-inscriptions">Voir mes inscriptions</a>
   } @else {
+
+    @if (erreur()) {
+      <p class="alerte-erreur">{{ erreur() }}</p>
+    }
+
     <form [formGroup]="form" (ngSubmit)="envoyer()" novalidate>
-      <div class="champ">
-        <label for="nom">Nom complet</label>
-        <input id="nom" formControlName="nom" />
-        @if (nom.invalid && nom.touched) {
-          <p class="erreur">
-            @if (nom.errors?.['required']) {
-              Le nom est obligatoire.
-            } @else if (nom.errors?.['nomComplet']) {
-              Indiquez votre prénom et votre nom.
-            }
-          </p>
+
+      <label class="champ">
+        Nom complet
+        <input type="text" formControlName="nom" />
+
+        @if (nom.touched && nom.hasError('required')) {
+          <p class="erreur">Le nom est obligatoire.</p>
         }
-      </div>
-      <div class="champ">
-        <label for="email">Adresse e-mail</label>
-        <input id="email" type="email" formControlName="email" />
-        @if (email.invalid && email.touched) {
-          <p class="erreur">
-            @if (email.errors?.['required']) {
-              L'adresse e-mail est obligatoire.
-            } @else if (email.errors?.['email']) {
-              Format d'adresse invalide.
-            }
-          </p>
+        @if (nom.touched && nom.hasError('nomComplet')) {
+          <p class="erreur">Veuillez saisir votre nom et prénom.</p>
         }
-      </div>
-      <div class="champ">
-        <label for="telephone">Téléphone (facultatif)</label>
-        <input id="telephone" formControlName="telephone" />
-        @if (telephone.invalid && telephone.touched) {
+      </label>
+
+      <label class="champ">
+        Adresse e-mail
+        <input type="email" formControlName="email" />
+
+        @if (email.touched && email.hasError('required')) {
+          <p class="erreur">L'adresse e-mail est obligatoire.</p>
+        }
+        @if (email.touched && email.hasError('email')) {
+          <p class="erreur">Adresse e-mail invalide.</p>
+        }
+      </label>
+
+      <label class="champ">
+        Téléphone
+        <input type="tel" formControlName="telephone" />
+
+        @if (telephone.touched && telephone.hasError('pattern')) {
           <p class="erreur">Le numéro doit contenir exactement 8 chiffres.</p>
         }
-      </div>
-      <div class="champ">
-        <label for="niveau">Votre niveau</label>
-        <select id="niveau" formControlName="niveau">
-          <option value="">-- Choisir --</option>
+      </label>
+
+      <label class="champ">
+        Niveau
+        <select formControlName="niveau">
+          <option value="">Choisir un niveau</option>
           <option value="debutant">Débutant</option>
           <option value="intermediaire">Intermédiaire</option>
           <option value="avance">Avancé</option>
         </select>
-      </div>
-      <div class="champ">
-        <label for="motivation">Pourquoi ce cours ?</label>
-        <textarea id="motivation" rows="4" formControlName="motivation"></textarea>
-        @if (motivation.invalid && motivation.touched) {
-          <p class="erreur">
-            @if (motivation.errors?.['required']) {
-              La motivation est obligatoire.
-            } @else if (motivation.errors?.['minlength']) {
-              Au moins 20 caractères (encore {{ 20 - (motivation.value?.length ?? 0) }}).
-            }
-          </p>
+
+        @if (niveau.touched && niveau.hasError('required')) {
+          <p class="erreur">Veuillez choisir un niveau.</p>
         }
-      </div>
-      <div class="champ">
-        <label
-          ><input type="checkbox" formControlName="conditions" /> J'accepte les conditions
-          d'inscription</label
-        >
-        @if (conditions.invalid && conditions.touched) {
+      </label>
+
+      <label class="champ">
+        Motivation
+        <textarea formControlName="motivation"></textarea>
+
+        @if (motivation.touched && motivation.hasError('required')) {
+          <p class="erreur">La motivation est obligatoire.</p>
+        }
+        @if (motivation.touched && motivation.hasError('minlength')) {
+          <p class="erreur">Minimum 20 caractères.</p>
+        }
+      </label>
+
+      <label class="champ">
+        <span>
+          <input type="checkbox" formControlName="conditions" />
+          J'accepte les conditions d'inscription.
+        </span>
+
+        @if (conditions.touched && conditions.hasError('required')) {
           <p class="erreur">Vous devez accepter les conditions.</p>
         }
-      </div>
-      <button type="submit">Valider mon inscription</button>
+      </label>
+
+      <button type="submit" [disabled]="envoiEnCours()">
+        {{ envoiEnCours() ? 'Envoi en cours...' : 'Valider mon inscription' }}
+      </button>
+
     </form>
   }
+} @else if (erreur()) {
+  <p class="alerte-erreur">{{ erreur() }}</p>
 } @else {
-  <p>Ce cours n'existe pas.</p>
+  <p class="info">Chargement du cours...</p>
 }
-<a routerLink="/cours">← Retour au catalogue</a>

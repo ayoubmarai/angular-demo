@@ -6,6 +6,7 @@ import { Session } from '../../services/session';
 import { nomComplet } from '../../validators/nom-complet';
 import { Catalogue } from '../../services/catalogue';
 import { Inscriptions } from '../../services/inscriptions';
+import { signal } from '@angular/core';
 @Component({
   selector: 'app-inscription',
   imports: [ReactiveFormsModule, RouterLink],
@@ -15,9 +16,8 @@ import { Inscriptions } from '../../services/inscriptions';
 })
 export class Inscription implements OnInit {
   private session = inject(Session);
-  inscriptions = inject(Inscriptions);
+
   @Input() id = ''; // reçoit le :id de l'URL
-  confirmation = '';
   form = new FormGroup({
     nom: new FormControl('', [Validators.required, nomComplet]),
     email: new FormControl('', [Validators.required, Validators.email]),
@@ -27,12 +27,17 @@ export class Inscription implements OnInit {
     conditions: new FormControl(false, [Validators.requiredTrue]),
   });
   private catalogue = inject(Catalogue);
-  get cours(): Cours | undefined {
-    return this.catalogue.trouver(Number(this.id));
-  }
+  inscriptions = inject(Inscriptions);
+  cours = signal<Cours | null>(null);
+  confirmation = signal('');
+  envoiEnCours = signal(false);
+  erreur = signal('');
   ngOnInit() {
-    // Pré-remplit le nom avec celui de l'utilisateur connecté
     this.form.patchValue({ nom: this.session.nom() });
+    this.catalogue.trouver(Number(this.id)).subscribe({
+      next: (c) => this.cours.set(c),
+      error: () => this.erreur.set('Ce cours est introuvable.'),
+    });
   }
 
   get nom() {
@@ -55,23 +60,36 @@ export class Inscription implements OnInit {
   }
 
   envoyer() {
-    const cours = this.cours;
+
+    const cours = this.cours();
     if (this.form.invalid || !cours) {
       this.form.markAllAsTouched();
       return;
     }
     const v = this.form.getRawValue();
-    this.inscriptions.ajouter({
-      coursId: cours.id,
-      nom: v.nom ?? '',
-      email: v.email ?? '',
-      niveau: v.niveau ?? '',
-      date: new Date(),
-    });
+    this.envoiEnCours.set(true);
+    this.erreur.set('');
+    this.inscriptions
+      .ajouter({
+        coursId: cours.id,
+        nom: v.nom ?? '',
+        email: v.email ?? '',
+        niveau: v.niveau ?? '',
+        date: new Date().toISOString(),
+      })
+      .subscribe({
+        next: () => {
 
-    console.log("Inscri: ", this.inscriptions.liste())
-    this.confirmation = `Merci ${v.nom} ! Votre inscription à « ${cours.titre} » est
-enregistrée.`;
-    this.form.reset();
+          this.confirmation.set(`Merci ${v.nom} ! Votre inscription à « ${cours.titre} »
+est enregistrée.`);
+          this.form.reset();
+          this.envoiEnCours.set(false);
+        },
+        error: () => {
+                        console.log("Error")
+          this.erreur.set("L'inscription a échoué. Réessayez dans un instant.");
+          this.envoiEnCours.set(false);
+        },
+      });
   }
 }

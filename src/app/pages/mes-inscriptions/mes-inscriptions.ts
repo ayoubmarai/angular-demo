@@ -1,6 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { Cours } from '../../donnees/cours';
 import { Session } from '../../services/session';
 import { Catalogue } from '../../services/catalogue';
 import { Inscriptions } from '../../services/inscriptions';
@@ -10,12 +11,34 @@ import { Inscriptions } from '../../services/inscriptions';
   templateUrl: './mes-inscriptions.html',
   styleUrl: './mes-inscriptions.css',
 })
-export class MesInscriptions {
+export class MesInscriptions implements OnInit {
   session = inject(Session);
-  catalogue = inject(Catalogue);
+  private catalogue = inject(Catalogue);
   inscriptions = inject(Inscriptions);
-
-  tester(){
-    console.log("La liste", this.inscriptions.liste())
+  cours = signal<Cours[]>([]);
+  erreur = signal('');
+  niveaux = [
+    { valeur: 'debutant', libelle: 'Débutant' },
+    { valeur: 'intermediaire', libelle: 'Intermédiaire' },
+    { valeur: 'avance', libelle: 'Avancé' },
+  ];
+  ngOnInit() {
+    this.catalogue.lister().subscribe({
+      next: (l) => this.cours.set(l),
+      error: () => this.erreur.set('Impossible de charger les cours.'),
+    });
+  }
+  titre(coursId: number): string {
+    return this.cours().find((c) => c.id === coursId)?.titre ?? 'Cours inconnu';
+  }
+  annuler(id: number) {
+    this.inscriptions.annuler(id).subscribe({
+      error: () => this.erreur.set("L'annulation a échoué."),
+    });
+  }
+  changerNiveau(id: number, niveau: string) {
+    this.inscriptions.modifierNiveau(id, niveau).subscribe({
+      error: () => this.erreur.set('La modification a échoué.'),
+    });
   }
 }

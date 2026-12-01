@@ -1,7 +1,10 @@
-@if (cours) {
-<app-details-cours [cours]="cours"></app-details-cours>
-<a [routerLink]="['/cours', cours.id, 'inscription']">S'inscrire à ce cours</a>
+@if (chargement()) {
+  <p class="info">Chargement du cours...</p>
+} @else if (cours(); as c) {
+  <app-details-cours [cours]="c"></app-details-cours>
+  <a [routerLink]="['/cours', c.id, 'inscription']">S'inscrire à ce cours</a>
+  <br />
 } @else {
-<p>Ce cours n'existe pas.</p>
+  <p class="alerte-erreur">{{ erreur() }}</p>
 }
 <a routerLink="/cours">← Retour au catalogue</a>
